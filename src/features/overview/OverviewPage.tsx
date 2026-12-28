@@ -5,7 +5,11 @@ import { PageState } from "../../components/PageState";
 import { useCourses } from "../courses/CourseProvider";
 import { CourseCover, CourseCardInfo } from "../courses/CourseCard";
 import "../../styles/overview.css";
+import "../../styles/dashboard.css";
 import { StudentOverview } from "./StudentOverview";
+import { ActivityChart, ArrowIcon, EventList, SectionHeading } from "./OverviewWidgets";
+import { upcomingEvents, waitingTime, weeklyActivity, type Submission } from "./overviewData";
+import { useOverviewFeed } from "./useOverviewFeed";
 
 type DashboardStats = { studentCount: number; activeUsers30d: number; groupCount: number; enrollmentCount: number };
 type OrganizationResult = { token: string; stats: DashboardStats | null; failed: boolean };
@@ -14,23 +18,8 @@ const plural = new Intl.PluralRules("ru-RU");
 const counted = (value: number, one: string, few: string, many: string) =>
   `${number.format(value)} ${plural.select(value) === "one" ? one : plural.select(value) === "few" ? few : many}`;
 
-function ArrowIcon() {
-  return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" /></svg>;
-}
-
-function SectionHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
-  return <header className="overviewSectionHeading"><div><h2>{title}</h2>{description && <p>{description}</p>}</div>{action}</header>;
-}
-
-function Metric({ label, value, note, busy = false }: { label: string; value: string; note: string; busy?: boolean }) {
-  return <div className="overviewMetric" aria-busy={busy}>
-    <dt>{label}</dt>
-    <dd><strong>{busy ? <span className="overviewSkeleton overviewNumberSkeleton" aria-label="Загрузка" /> : value}</strong><small>{busy ? "Загружаем данные…" : note}</small></dd>
-  </div>;
-}
-
-function LoadingRows() {
-  return <div className="overviewLoading" role="status" aria-label="Загружаем курсы" aria-busy="true">
+function LoadingRows({ label }: { label: string }) {
+  return <div className="overviewLoading" role="status" aria-label={label} aria-busy="true">
     {[0, 1, 2].map((row) => <div key={row} aria-hidden="true"><span className="overviewSkeleton" /><span className="overviewSkeleton" /></div>)}
   </div>;
 }
@@ -42,18 +31,19 @@ export function OverviewPage({ go }: { go: (page: "courses") => void }) {
 
 function StaffOverview({ go }: { go: (page: "courses") => void }) {
   const navigate = useNavigate();
-  const { displayName, canEditCourses, session, user } = useAuth();
-  const { courses, loading, loadError, reload, enrolledCourseIds, progress, progressLoading, progressError, retryProgress, createCourse } = useCourses();
+  const { displayName, session, isAdmin } = useAuth();
+  const { courses, loading, loadError, reload, createCourse } = useCourses();
+  const { events, pending, completed, retry } = useOverviewFeed(true);
   const [result, setResult] = useState<OrganizationResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [artReady, setArtReady] = useState(false);
   const accessToken = session?.access_token;
   const organization = accessToken && result?.token === accessToken ? result.stats : null;
   const organizationFailed = !accessToken || (result?.token === accessToken && result.failed);
-  const organizationLoading = canEditCourses && !organization && !organizationFailed;
+  const organizationLoading = !organization && !organizationFailed;
 
   useEffect(() => {
-    if (!canEditCourses || !accessToken) return;
+    if (!accessToken) return;
     const controller = new AbortController();
     void fetch("/api/dashboard", { headers: { Authorization: `Bearer ${accessToken}` }, signal: controller.signal })
       .then(async (response) => {
@@ -65,115 +55,99 @@ function StaffOverview({ go }: { go: (page: "courses") => void }) {
         if (!controller.signal.aborted) setResult({ token: accessToken, stats: null, failed: true });
       });
     return () => controller.abort();
-  }, [accessToken, canEditCourses, attempt]);
+  }, [accessToken, attempt]);
 
-  const summary = useMemo(() => {
-    const available = canEditCourses ? courses : courses.filter((course) => course.status === "published" && enrolledCourseIds.includes(course.id));
-    return available.map((course) => {
-      const lessons = course.modules.flatMap((module) => module.lessons);
-      const completedIds = new Set(progress.filter((entry) => entry.courseId === course.id && entry.userId === user?.id && entry.status === "completed").map((entry) => entry.lessonId));
-      const completed = lessons.filter((lesson) => completedIds.has(lesson.id)).length;
-      const filled = lessons.filter((lesson) => lesson.blocks.length > 0).length;
-      return { course, lessons: lessons.length, blocks: lessons.reduce((sum, lesson) => sum + lesson.blocks.length, 0), completed,
-        percent: lessons.length ? Math.round((canEditCourses ? filled : completed) / lessons.length * 100) : 0 };
-    });
-  }, [courses, canEditCourses, enrolledCourseIds, progress, user?.id]);
-  const totalLessons = summary.reduce((sum, row) => sum + row.lessons, 0);
-  const totalBlocks = summary.reduce((sum, row) => sum + row.blocks, 0);
-  const completedLessons = summary.reduce((sum, row) => sum + row.completed, 0);
-  const completedCourses = summary.filter((row) => row.lessons > 0 && row.percent === 100).length;
-  const averageProgress = summary.length ? Math.round(summary.reduce((sum, row) => sum + row.percent, 0) / summary.length) : 0;
-  const published = courses.filter((course) => course.status === "published").length;
-  const draft = courses.filter((course) => course.status === "draft").length;
-  const archived = courses.filter((course) => course.status === "archived").length;
-  const recent = [...summary].sort((a, b) => new Date(b.course.updatedAt).getTime() - new Date(a.course.updatedAt).getTime());
-  const chart = recent.slice(0, 7);
-  const chartMax = Math.max(1, ...chart.map((row) => row.blocks));
-  const learningBusy = loading || progressLoading;
-  const learningUnavailable = Boolean(progressError) && !progress.length;
+  const recent = useMemo(() => courses.map((course) => {
+    const lessons = course.modules.flatMap((module) => module.lessons);
+    const filled = lessons.filter((lesson) => lesson.blocks.length > 0).length;
+    return { course, lessons: lessons.length, percent: lessons.length ? Math.round(filled / lessons.length * 100) : 0 };
+  }).sort((a, b) => new Date(b.course.updatedAt).getTime() - new Date(a.course.updatedAt).getTime()).slice(0, 3), [courses]);
   const now = new Date();
+  const activity = weeklyActivity(completed.items, now);
+  const completedLessons = completed.items.length;
+  const activityBusy = completed.state === "loading";
+  const activityUnavailable = completed.state === "failed";
+  const published = courses.filter((course) => course.status === "published").length;
   const greeting = now.getHours() < 12 ? "Доброе утро" : now.getHours() < 18 ? "Добрый день" : "Добрый вечер";
-  const coursePath = (id: string) => `/courses/${canEditCourses ? "editor" : "learn"}?course=${encodeURIComponent(id)}`;
+  const upcoming = upcomingEvents(events.items, now);
+  const todayEvent = upcoming.find((event) => new Date(event.start_at).toDateString() === now.toDateString());
+  const lessonTitle = (courseId: string, lessonId: string) => courses.find((course) => course.id === courseId)?.modules.flatMap((module) => module.lessons).find((lesson) => lesson.id === lessonId)?.title || "Урок";
   const create = () => { const course = createCourse(); navigate(`/courses/editor?course=${encodeURIComponent(course.id)}`); };
+  const waiting = pending.items.length;
+  const difference = activity.total - activity.previous;
+  const activeShare = organization?.studentCount ? Math.min(100, Math.round(organization.activeUsers30d / organization.studentCount * 100)) : 0;
+  // The review page is open to administrators only; mentors answer inside the lesson.
+  const reviewPath = (work: Submission) => isAdmin ? "/assignments" : `/courses/learn?course=${encodeURIComponent(work.course_id)}&lesson=${encodeURIComponent(work.lesson_id)}`;
+  const agendaLoading = pending.state === "loading" || events.state === "loading";
+  const agendaKnown = pending.state === "ready" && events.state === "ready";
+  const eventStarted = todayEvent ? new Date(todayEvent.start_at) <= now : false;
+  const agenda = agendaLoading ? "Собираем дела на сегодня…" : !waiting && !todayEvent
+    ? agendaKnown ? "Все работы проверены, занятий на сегодня больше нет. Хорошее время для нового урока." : "Не все дела на сегодня удалось загрузить. Курсы и ученики — ниже."
+    : <>{waiting > 0 && <>{plural.select(waiting) === "one" ? "Ждёт" : "Ждут"} проверки <b>{counted(waiting, "работа", "работы", "работ")}</b></>}
+      {todayEvent && (eventStarted ? <>{waiting > 0 ? ", сейчас" : "Сейчас"} идёт «{todayEvent.title}»</>
+        : <>{waiting > 0 ? ", а в " : "Сегодня в "}<b>{new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(new Date(todayEvent.start_at))}</b> начнётся «{todayEvent.title}»</>)}.</>;
 
-  return <main className="content overviewPage">
-    <header className="overviewHeader">
-      <div><h1>Обзор</h1></div>
-      <div className="overviewHeaderActions">
-        <time dateTime={`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`}>{new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" }).format(now)}</time>
+  return <main className="content overviewPage dashPage">
+    <section className="dashHero" aria-label="Главное на сегодня">
+      <div className="dashHeroCopy">
+        <h1>{greeting}, {displayName.trim().split(/\s+/)[0]}<span aria-hidden="true">.</span></h1>
+        <p>{agenda}</p>
+        <div className="dashHeroActions">
+          {waiting > 0 && <Link className="overviewPrimary dashLime" to={reviewPath(pending.items[0])}>Проверить работы <ArrowIcon /></Link>}
+          <button className={`overviewPrimary ${waiting > 0 || agendaLoading ? "dashGhost" : "dashLime"}`} onClick={create}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>Создать курс</button>
+        </div>
       </div>
-    </header>
-
-    <section className="overviewWelcome" aria-label="Ваше учебное пространство">
-      <div className="overviewWelcomeCopy">
-        <span className="overviewWelcomeEyebrow">Ваше учебное пространство</span>
-        <h2>{greeting},<br />{displayName.trim().split(/\s+/)[0]}<span className="overviewGreetingDot">.</span></h2>
-        <p>{canEditCourses ? "Большие открытия начинаются с одного урока. Продолжим создавать их вместе?" : "Новый язык открывает новый мир. Продолжим ваше путешествие?"}</p>
-        {canEditCourses ? <button className="overviewPrimary overviewWelcomeAction" onClick={create}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>Создать курс</button> : <button className="overviewPrimary overviewWelcomeAction" onClick={() => go("courses")}>К моим курсам <ArrowIcon /></button>}
-      </div>
-      <img className={artReady ? "overviewWelcomeArt overviewWelcomeArtReady" : "overviewWelcomeArt"} src="/overview/learning-studio.png" width="1254" height="1254" alt="" fetchPriority="high" onLoad={() => setArtReady(true)} />
+      <img className={artReady ? "dashHeroArt dashHeroArtReady" : "dashHeroArt"} src="/overview/learning-studio.png" width="1254" height="1254" alt="" fetchPriority="high" onLoad={() => setArtReady(true)} />
     </section>
 
     {loadError && !loading ? <PageState title="Не удалось загрузить обзор" description={loadError} action={<button className="overviewPrimary" onClick={reload}>Попробовать снова</button>} /> : <>
-      <dl className="overviewMetrics" aria-label={canEditCourses ? "Показатели платформы" : "Показатели обучения"}>
-        {canEditCourses ? <>
-          <Metric label="Ученики" value={organization ? number.format(organization.studentCount) : "—"} busy={organizationLoading} note={organization ? `${number.format(organization.activeUsers30d)} активны за 30 дней` : "Данные недоступны"} />
-          <Metric label="Опубликовано курсов" value={number.format(published)} busy={loading} note={`Всего в каталоге: ${number.format(courses.length)}`} />
-          <Metric label="Учебные материалы" value={number.format(totalBlocks)} busy={loading} note={counted(totalLessons, "урок", "урока", "уроков")} />
-          <Metric label="Учебные группы" value={organization ? number.format(organization.groupCount) : "—"} busy={organizationLoading} note={organization ? counted(organization.enrollmentCount, "назначение", "назначения", "назначений") : "Данные недоступны"} />
-        </> : <>
-          <Metric label="Назначено курсов" value={number.format(summary.length)} busy={loading} note={learningBusy || learningUnavailable ? "Прогресс уточняется" : `Завершено: ${completedCourses}`} />
-          <Metric label="Пройдено уроков" value={learningUnavailable ? "—" : number.format(completedLessons)} busy={learningBusy} note={`Всего уроков: ${totalLessons}`} />
-          <Metric label="Общий прогресс" value={learningUnavailable ? "—" : `${averageProgress}%`} busy={learningBusy} note="В среднем по назначенным курсам" />
-          <Metric label="Учебные материалы" value={number.format(totalBlocks)} busy={loading} note="Доступно в назначенных курсах" />
-        </>}
+      <dl className="dashStats" aria-label="Показатели платформы">
+        <div className="dashStat" data-tone="lime" aria-busy={organizationLoading}><dt>Ученики</dt><dd><strong>{organization ? number.format(organization.studentCount) : organizationLoading ? "…" : "—"}</strong><span className="dashShare" aria-hidden="true"><i style={{ width: `${activeShare}%` }} /></span><small>{organization ? `${number.format(organization.activeUsers30d)} активны за 30 дней` : organizationLoading ? "Загружаем данные…" : "Данные недоступны"}</small></dd></div>
+        <div className="dashStat" data-tone="ink" aria-busy={activityBusy}><dt>Пройдено уроков</dt><dd><strong>{activityBusy ? "…" : activityUnavailable ? "—" : number.format(completedLessons)}</strong><small>{activityUnavailable ? "Данные недоступны" : `${number.format(activity.total)} за последнюю неделю`}</small></dd></div>
+        <div className="dashStat" aria-busy={loading}><dt>Опубликовано курсов</dt><dd><strong>{loading ? "…" : number.format(published)}</strong><small>из {number.format(courses.length)} в каталоге</small></dd></div>
+        <div className="dashStat" aria-busy={organizationLoading}><dt>Учебные группы</dt><dd><strong>{organization ? number.format(organization.groupCount) : organizationLoading ? "…" : "—"}</strong><small>{organization ? counted(organization.enrollmentCount, "назначение", "назначения", "назначений") : "Данные недоступны"}</small></dd></div>
       </dl>
-      {canEditCourses && organizationFailed && <div className="overviewNotice" role="status"><span>Статистика учеников и групп временно недоступна.</span><button disabled={!accessToken} onClick={() => { setResult(null); setAttempt((value) => value + 1); }}>Повторить</button></div>}
-      {!canEditCourses && progressError && <div className="overviewNotice" role="status"><span>{progressError}</span><button onClick={() => { void retryProgress(); }}>Повторить</button></div>}
+      {organizationFailed && <div className="overviewNotice" role="status"><span>Статистика учеников и групп временно недоступна.</span><button disabled={!accessToken} onClick={() => { setResult(null); setAttempt((value) => value + 1); }}>Повторить</button></div>}
 
-      <section className="overviewPanel overviewRecent" aria-label={canEditCourses ? "Недавно обновлённые курсы" : "Продолжить обучение"}>
-        <SectionHeading title={canEditCourses ? "Недавно обновлённые курсы" : "Продолжить обучение"} description={canEditCourses ? "Вернитесь к работе над учебными материалами" : "Откройте курс, чтобы вернуться к урокам"} action={<button className="overviewTextButton" onClick={() => go("courses")}>Все курсы <ArrowIcon /></button>} />
-        {loading ? <LoadingRows /> : recent.length ? <ul className="courseGrid overviewCourseList">{recent.slice(0, 3).map((row) => <li key={row.course.id}>
-          <Link className="courseCard overviewCourseLink" to={coursePath(row.course.id)}>
-            <CourseCover course={row.course} />
-            <CourseCardInfo course={row.course} showStatus={canEditCourses}
-              stats={<span>{counted(row.lessons, "урок", "урока", "уроков")}{canEditCourses && ` · ${counted(row.course.students, "ученик", "ученика", "учеников")}`}</span>}
-              progress={<div className="overviewCourseProgress"><span>{canEditCourses ? "Уроки с материалами" : "Пройдено"}<b>{!canEditCourses && (learningBusy || learningUnavailable) ? "—" : `${row.percent}%`}</b></span><div className="overviewBar" aria-hidden="true"><span style={{ width: `${!canEditCourses && (learningBusy || learningUnavailable) ? 0 : row.percent}%` }} /></div></div>}
-              action={<span className="openCourseBtn">{canEditCourses ? "Редактировать курс" : "Открыть курс"}</span>} />
-          </Link>
-        </li>)}</ul> : <div className="overviewEmpty"><p>{canEditCourses ? "Созданные курсы будут появляться здесь после обновления." : "Ваши назначенные курсы появятся здесь."}</p></div>}
-      </section>
-
-      <div className="overviewColumns">
-        <section className="overviewPanel overviewComparison" aria-label={canEditCourses ? "Наполнение курсов" : "Прогресс по курсам"}>
-          <SectionHeading title={canEditCourses ? "Наполнение курсов" : "Прогресс по курсам"} description={canEditCourses ? "Количество блоков в последних обновлённых курсах" : "Завершённые уроки в назначенных курсах"} />
-          {loading || (!canEditCourses && progressLoading) ? <LoadingRows /> : chart.length ? <ul className="overviewChart">{chart.map((row) => <li key={row.course.id}>
-            <Link to={coursePath(row.course.id)} className="overviewChartLabel">{row.course.title}</Link>
-            <span className="overviewChartValue">{canEditCourses ? number.format(row.blocks) : learningUnavailable ? "—" : `${row.percent}%`}</span>
-            <div className="overviewBar" aria-hidden="true"><span style={{ width: `${canEditCourses ? row.blocks / chartMax * 100 : learningUnavailable ? 0 : row.percent}%` }} /></div>
-          </li>)}</ul> : <div className="overviewEmpty"><h3>{canEditCourses ? "Начните с первого курса" : "Курсы пока не назначены"}</h3><p>{canEditCourses ? "Добавьте уроки и материалы — здесь появится наполнение каждого курса." : "Когда наставник назначит вам курс, здесь появится ваш прогресс."}</p>{canEditCourses && <button className="overviewTextButton" onClick={create}>Создать курс <ArrowIcon /></button>}</div>}
-          {chart.length > 0 && !loading && <footer className="overviewPanelFoot">{canEditCourses ? "Сравнение по количеству блоков, а не по длительности курса" : "Прогресс считается по полностью завершённым урокам"}</footer>}
+      <div className="dashColumns">
+        <section className="overviewPanel dashActivity" aria-label="Активность за неделю">
+          <SectionHeading title="Активность за неделю" description="Завершённые уроки по дням" />
+          {activityBusy ? <LoadingRows label="Загружаем активность" /> : activityUnavailable ? <div className="overviewEmpty"><p>Не удалось загрузить активность.</p><button className="overviewTextButton" onClick={retry}>Повторить</button></div> : <>
+            <p className="dashActivityTotal"><strong>{number.format(activity.total)}</strong><span>{counted(activity.total, "урок", "урока", "уроков").replace(/^\S+\s/, "")} за 7 дней{difference !== 0 && <small>{difference > 0 ? `на ${number.format(difference)} больше, чем неделей раньше` : `на ${number.format(-difference)} меньше, чем неделей раньше`}</small>}</span></p>
+            <ActivityChart days={activity.days} />
+          </>}
         </section>
 
-        <section className="overviewPanel" aria-label={canEditCourses ? "Состояние каталога" : "Ваше обучение"}>
-          <SectionHeading title={canEditCourses ? "Состояние каталога" : "Ваше обучение"} />
-          {loading || (!canEditCourses && progressLoading) ? <LoadingRows /> : <>
-            <dl className="overviewStatusList">
-              {(canEditCourses ? [
-                { label: "Опубликованные", note: "Доступны назначенным ученикам", value: published, status: "published" },
-                { label: "Черновики", note: "Ожидают публикации", value: draft, status: "draft" },
-                { label: "Архив", note: "Скрытые курсы", value: archived, status: "archived" },
-              ] : [
-                { label: "Завершено", note: "Все уроки пройдены", value: completedCourses, status: "published" },
-                { label: "В процессе", note: "Продолжайте с места остановки", value: summary.filter((row) => row.percent > 0 && row.percent < 100).length, status: "draft" },
-                { label: "Не начато", note: "Можно приступить к обучению", value: summary.filter((row) => row.percent === 0).length, status: "archived" },
-              ]).map((item) => <div key={item.label}><dt><i data-status={item.status} aria-hidden="true" /><span>{item.label}<small>{item.note}</small></span></dt><dd>{!canEditCourses && learningUnavailable ? "—" : number.format(item.value)}</dd></div>)}
-            </dl>
-            <div className="overviewCatalogAction"><button className="overviewTextButton" onClick={() => go("courses")}>Открыть курсы <ArrowIcon /></button></div>
-          </>}
+        <section className="overviewPanel dashPending" aria-label="Работы на проверке">
+          <SectionHeading title="Ждут проверки" action={waiting > 0 ? <span className="dashCount">{number.format(waiting)}</span> : undefined} />
+          {pending.state === "loading" ? <LoadingRows label="Загружаем работы" /> : pending.state === "failed" ? <div className="overviewEmpty"><p>Не удалось загрузить работы.</p><button className="overviewTextButton" onClick={retry}>Повторить</button></div> : waiting ? <>
+            <ul className="dashPeople">{pending.items.slice(0, 4).map((work) => { const wait = waitingTime(work.updated_at, now); return <li key={work.id}><Link to={reviewPath(work)}>
+              <span className="dashAvatar" aria-hidden="true">{work.student_name.trim().charAt(0).toUpperCase()}</span>
+              <span className="dashPerson"><strong>{work.student_name}</strong><small>{lessonTitle(work.course_id, work.lesson_id)}</small></span>
+              <span className="dashWait" data-late={wait.late || undefined}>{wait.label}</span>
+            </Link></li>; })}</ul>
+            {isAdmin && <Link className="overviewTextButton dashAll" to="/assignments">Все задания <ArrowIcon /></Link>}
+          </> : <div className="overviewEmpty"><h3>Всё проверено</h3><p>Новые работы учеников появятся здесь.</p></div>}
         </section>
       </div>
 
+      <section className="dashSchedule" aria-label="Ближайшие занятия">
+        <SectionHeading title="Ближайшие занятия" action={<Link className="overviewTextButton" to="/calendar">Календарь <ArrowIcon /></Link>} />
+        {events.state === "loading" ? <LoadingRows label="Загружаем календарь" /> : events.state === "failed" ? <div className="overviewEmpty"><p>Не удалось загрузить календарь.</p><button className="overviewTextButton" onClick={retry}>Повторить</button></div> : upcoming.length ? <EventList events={upcoming.slice(0, 3)} now={now} /> : <div className="overviewEmpty"><p>Занятий пока нет. Добавьте событие в календаре, и оно появится здесь.</p></div>}
+      </section>
+
+      <section className="overviewPanel overviewRecent" aria-label="Недавно обновлённые курсы">
+        <SectionHeading title="Недавно обновлённые курсы" action={<button className="overviewTextButton" onClick={() => go("courses")}>Все курсы <ArrowIcon /></button>} />
+        {loading ? <LoadingRows label="Загружаем курсы" /> : recent.length ? <ul className="courseGrid overviewCourseList">{recent.map((row) => <li key={row.course.id}>
+          <Link className="courseCard overviewCourseLink" to={`/courses/editor?course=${encodeURIComponent(row.course.id)}`}>
+            <CourseCover course={row.course} />
+            <CourseCardInfo course={row.course}
+              stats={<span>{counted(row.lessons, "урок", "урока", "уроков")} · {counted(row.course.students, "ученик", "ученика", "учеников")}</span>}
+              progress={<div className="overviewCourseProgress"><span>Уроки с материалами<b>{row.percent}%</b></span><div className="overviewBar" aria-hidden="true"><span style={{ width: `${row.percent}%` }} /></div></div>}
+              action={<span className="openCourseBtn">Редактировать курс</span>} />
+          </Link>
+        </li>)}</ul> : <div className="overviewEmpty"><h3>Начните с первого курса</h3><p>Созданные курсы будут появляться здесь после обновления.</p><button className="overviewTextButton" onClick={create}>Создать курс <ArrowIcon /></button></div>}
+      </section>
     </>}
   </main>;
 }

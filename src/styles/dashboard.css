@@ -1,0 +1,163 @@
+/* Dashboard: brand color carries the numbers and the day's agenda. Loaded after overview.css. */
+.dashPage { gap: 20px; }
+.dashPage .overviewSectionHeading h2, .dashStudentRow h2 { font-size: 1.1875rem; font-weight: 700; letter-spacing: -.02em; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.dashHero { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 316px; overflow: hidden; border-radius: 16px; background: #5437db; color: #fff; }
+.dashHero::before { content: ""; position: absolute; z-index: -1; right: -90px; top: -110px; width: 560px; height: 560px; border-radius: 50%; background: #6a4ff2; }
+.dashHeroCopy { width: 62%; padding: 40px; }
+.dashHero h1 { margin: 0 0 16px; color: #fff; font-size: clamp(2.125rem, 3.7vw, 3.25rem); font-weight: 750; line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+.dashHero h1 span { color: #c9f45d; }
+.dashHero p { max-width: 40ch; margin: 0 0 28px; color: #ece8ff; font-size: 1.1875rem; line-height: 1.5; text-wrap: pretty; }
+.dashHero p b { color: #d6fc7d; font-weight: 700; }
+.dashHeroActions { display: flex; flex-wrap: wrap; gap: 10px; }
+.dashHeroActions .overviewPrimary { min-height: 48px; padding: 12px 20px; font-size: .9375rem; font-weight: 700; text-decoration: none; }
+.dashHeroActions .dashLime { background: #c9f45d; color: #1f2c10; }
+.dashHeroActions .dashGhost { background: #4329c0; color: #fff; }
+.dashHeroArt { --art-rest-y: -50%; position: absolute; z-index: -1; right: 1%; top: 50%; width: 40%; height: 108%; object-fit: contain; transform: translateY(var(--art-rest-y)); pointer-events: none; }
+
+.dashStats { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr 1fr; gap: 16px; margin: 0; }
+.dashStat { display: flex; flex-direction: column; min-width: 0; min-height: 168px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.dashStat dt { font-size: .9375rem; font-weight: 650; line-height: 1.4; }
+.dashStat dd { display: flex; flex-direction: column; flex: 1; margin: 14px 0 0; }
+.dashStat strong { display: block; font-size: 3.5rem; font-weight: 750; line-height: 1; letter-spacing: -.04em; font-variant-numeric: proportional-nums; }
+.dashStat small { display: block; margin-top: auto; padding-top: 10px; color: var(--overview-muted); font-size: .8125rem; line-height: 1.4; }
+.dashStat[data-tone="lime"] { border-color: #c9f45d; background: #c9f45d; color: #1f2c10; }
+.dashStat[data-tone="lime"] small { color: #3d5220; font-weight: 550; }
+.dashStat[data-tone="ink"] { border-color: #171f35; background: #171f35; color: #fff; }
+.dashStat[data-tone="ink"] strong { color: #c9f45d; }
+.dashStat[data-tone="ink"] small { color: #bcc5d8; }
+.dashShare { display: block; height: 8px; margin-top: 12px; overflow: hidden; border-radius: 4px; background: #a9d63c; }
+.dashShare i { display: block; height: 100%; border-radius: inherit; background: #1f2c10; }
+
+.dashColumns { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 16px; }
+.dashActivity { display: flex; flex-direction: column; }
+.dashActivity .overviewSectionHeading, .dashPending .overviewSectionHeading { padding-bottom: 12px; }
+.dashActivityTotal { display: flex; align-items: center; gap: 14px; margin: 0; padding: 0 24px; font-size: .9375rem; font-weight: 600; line-height: 1.45; }
+.dashActivityTotal strong { font-size: 2.75rem; font-weight: 750; line-height: 1; letter-spacing: -.04em; font-variant-numeric: proportional-nums; }
+.dashActivityTotal small { display: block; color: var(--overview-muted); font-size: .8125rem; font-weight: 400; }
+.dashBars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; flex: 1; min-height: 218px; margin: 0; padding: 18px 24px 22px; list-style: none; }
+.dashBars li { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; color: var(--overview-muted); font-size: .8125rem; line-height: 1.3; }
+.dashBars b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.dashBarTrack { display: flex; align-items: flex-end; flex: 1; width: 100%; }
+.dashBarTrack i { display: block; width: 100%; border-radius: 8px; background: #c3b6ff; transform-origin: bottom; }
+.dashBars li[data-today] { color: var(--ink); font-weight: 650; }
+.dashBars li[data-today] i { background: #654bf6; }
+.dashBars li[data-empty] i { border-radius: 3px; background: var(--line); }
+
+.dashPending { display: flex; flex-direction: column; }
+.dashCount { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 10px; border-radius: 10px; background: #ffe2b8; color: #7a4205; font-size: .9375rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.dashPeople { margin: 0; padding: 0 12px; list-style: none; }
+.dashPeople a { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 12px; border-radius: 12px; color: var(--ink); text-decoration: none; }
+.dashAvatar { display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: 12px; background: #654bf6; color: #fff; font-size: 1.0625rem; font-weight: 700; }
+.dashPeople li:nth-child(even) .dashAvatar { background: #171f35; color: #c9f45d; }
+.dashPerson { flex: 1; min-width: 0; }
+.dashPerson strong, .dashPerson small { display: block; overflow-wrap: anywhere; line-height: 1.4; }
+.dashPerson strong { font-size: .9375rem; font-weight: 650; }
+.dashPerson small { color: var(--overview-muted); font-size: .8125rem; }
+.dashWait { color: var(--overview-muted); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+.dashWait[data-late] { color: #a83a17; }
+.dashAll { margin: auto 24px 14px; justify-content: flex-start; text-decoration: none; }
+
+.dashSchedule .overviewSectionHeading, .dashPage .overviewRecent > .overviewSectionHeading { padding: 12px 0 14px; }
+.studentCourses .overviewSectionHeading { margin-bottom: 0; padding: 12px 0 14px; }
+.studentCourses .overviewSectionHeading h2 { font-size: 1.1875rem; font-weight: 700; letter-spacing: -.02em; }
+.studentOverview .overviewCourseLink, .dashPage .overviewCourseLink { height: 100%; }
+.dashSchedule .overviewTextButton { text-decoration: none; }
+.dashEvents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.dashEvents a { display: flex; align-items: center; gap: 16px; height: 100%; min-height: 96px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); text-decoration: none; }
+.dashEventDate { min-width: 1.2em; color: var(--overview-accent); font-size: 2.75rem; font-weight: 750; line-height: 1; letter-spacing: -.04em; font-variant-numeric: proportional-nums; }
+.dashEvents strong, .dashEvents small { display: block; line-height: 1.4; overflow-wrap: anywhere; }
+.dashEvents strong { font-size: .9375rem; font-weight: 650; }
+.dashEvents small { margin-top: 2px; color: var(--overview-muted); font-size: .8125rem; }
+.dashEvents a[data-today] { border-color: #e6dfff; background: #e6dfff; color: #251a63; }
+.dashEvents a[data-today] small { color: #4d3fa0; }
+.dashEvents a[data-today] .dashEventDate { color: #5437db; }
+
+.dashStudentRow { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
+.dashStudentRow h2 { margin: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.dashStudentRow p { margin: 0; }
+.dashCourseProgress { display: flex; align-items: center; gap: 28px; padding: 24px; }
+.dashRing { position: relative; flex: 0 0 148px; height: 148px; display: grid; place-items: center; }
+.dashRing svg { position: absolute; inset: 0; width: 148px; height: 148px; stroke-width: 13; stroke: #e6dfff; }
+.dashRing .dashRingValue { stroke: #654bf6; }
+.dashRing strong { position: relative; font-size: 2.125rem; font-weight: 750; letter-spacing: -.04em; font-variant-numeric: proportional-nums; }
+.dashCourseSteps { min-width: 0; }
+.dashCourseSteps > p { margin-top: 3px; color: var(--overview-muted); font-size: .8125rem; }
+.dashCourseSteps ol { display: grid; gap: 7px; margin: 14px 0 0; padding: 0; list-style: none; }
+.dashCourseSteps li { display: flex; align-items: center; gap: 10px; color: var(--overview-muted); font-size: .875rem; line-height: 1.35; }
+.dashCourseSteps li i { display: grid; place-items: center; flex: 0 0 18px; height: 18px; border: 2px solid var(--line); border-radius: 50%; }
+.dashCourseSteps li svg { width: 14px; height: 14px; stroke-width: 2.6; }
+.dashCourseSteps li[data-state="done"] i { border-color: #654bf6; background: #654bf6; color: #fff; }
+.dashCourseSteps li[data-state="next"] { color: var(--ink); font-weight: 650; }
+.dashCourseSteps li[data-state="next"] i { border-color: #654bf6; }
+.dashWeek { display: flex; flex-direction: column; padding: 24px; }
+.dashWeek > p { margin-top: 12px; color: var(--overview-muted); font-size: .9375rem; }
+.dashWeek > p strong { margin-right: 4px; color: var(--ink); font-size: 2.75rem; font-weight: 750; line-height: 1; letter-spacing: -.04em; }
+.dashWeek ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: auto 0 0; padding: 18px 0 0; list-style: none; }
+.dashWeek li { display: grid; justify-items: center; gap: 7px; color: var(--overview-muted); font-size: .75rem; }
+.dashWeek li i { display: grid; place-items: center; width: 100%; max-width: 36px; height: 44px; border-radius: 9px; background: var(--overview-subtle); font-size: .875rem; font-style: normal; font-weight: 700; }
+.dashWeek li[data-done] i { background: #654bf6; color: #fff; }
+.dashWeek li[data-today] { color: var(--ink); font-weight: 650; }
+.dashWeek li[data-today]:not([data-done]) i { box-shadow: inset 0 0 0 2px #654bf6; }
+.dashNext { display: flex; flex-direction: column; align-items: flex-start; padding: 24px; border-radius: 16px; background: #c9f45d; color: #1f2c10; }
+.dashNextTime { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 16px !important; font-size: .9375rem; font-weight: 600; }
+.dashNextTime strong { font-size: 3rem; font-weight: 750; line-height: 1; letter-spacing: -.04em; font-variant-numeric: proportional-nums; }
+.dashNextTitle { margin-top: 8px !important; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
+.dashNext .overviewTextButton { margin-top: auto; color: #1f2c10; font-weight: 700; text-decoration: none; }
+
+html[data-theme="dark"] .dashStat[data-tone="ink"] { border-color: #3a2a94; background: #3a2a94; }
+html[data-theme="dark"] .dashStat[data-tone="ink"] small { color: #d6cfff; }
+html[data-theme="dark"] .dashBarTrack i { background: #57489f; }
+html[data-theme="dark"] .dashBars li[data-today] i { background: #a896ff; }
+html[data-theme="dark"] .dashBars li[data-empty] i { background: var(--line); }
+html[data-theme="dark"] .dashCount { background: #4a3517; color: #ffd08a; }
+html[data-theme="dark"] .dashPeople li:nth-child(even) .dashAvatar { background: #2b3650; }
+html[data-theme="dark"] .dashWait[data-late] { color: #ff9d7d; }
+html[data-theme="dark"] .dashEvents a[data-today] { border-color: #3a2f78; background: #3a2f78; color: #fff; }
+html[data-theme="dark"] .dashEvents a[data-today] small { color: #d6cfff; }
+html[data-theme="dark"] .dashEvents a[data-today] .dashEventDate { color: #c9f45d; }
+html[data-theme="dark"] .dashRing svg { stroke: #3a3560; }
+html[data-theme="dark"] .dashRing .dashRingValue { stroke: #a896ff; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dashHeroArtReady { animation: overviewArtFloat 4.8s cubic-bezier(.77, 0, .175, 1) 1; }
+  .dashBarTrack i { animation: dashBarRise 520ms calc(var(--bar) * 35ms) cubic-bezier(.16, 1, .3, 1) backwards; }
+  .dashRingValue { animation: dashRingFill 700ms cubic-bezier(.16, 1, .3, 1) backwards; }
+}
+@keyframes dashBarRise { from { transform: scaleY(.25); } }
+@keyframes dashRingFill { from { stroke-dasharray: 0 100; } }
+@media (hover: hover) and (pointer: fine) {
+  .dashHeroActions .dashLime:hover { background: #d6fc7d; }
+  .dashHeroActions .dashGhost:hover { background: #3a22ab; }
+  .dashPeople a:hover { background: var(--overview-subtle); }
+  .dashEvents a:hover { border-color: #654bf6; }
+}
+@media (max-width: 1100px) {
+  .dashStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashStat { min-height: 148px; }
+  .dashStudentRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashCourseProgress { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .dashColumns, .dashEvents { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .dashHero { align-items: flex-start; min-height: 0; padding-bottom: 170px; }
+  .dashHeroCopy { width: 100%; padding: 26px 24px 0; }
+  .dashHero p { font-size: 1.0625rem; margin-bottom: 22px; }
+  .dashHeroArt { --art-rest-y: 0%; top: auto; bottom: -26px; right: 0; width: 220px; height: 220px; }
+  .dashStats { gap: 12px; }
+  .dashStat { padding: 16px; min-height: 140px; }
+  .dashStat strong { font-size: 2.75rem; }
+  .dashBars { gap: 6px; padding-inline: 16px; }
+  .dashBars li { font-size: .75rem; }
+}
+@media (max-width: 620px) {
+  .dashStudentRow { grid-template-columns: minmax(0, 1fr); }
+  .dashCourseProgress { gap: 18px; padding: 20px; }
+  .dashRing { flex-basis: 104px; height: 104px; align-self: flex-start; }
+  .dashRing svg { width: 104px; height: 104px; }
+  .dashRing strong { font-size: 1.5rem; }
+  .dashNext .overviewTextButton { margin-top: 12px; }
+}

@@ -216,10 +216,6 @@ html:has(.modalLayer) body {
   }
 }
 
-@media (max-width: 720px) {
-  .coursePlayer .readerFooter { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
-}
-
 @media (max-width: 620px) {
   .topbar {
     padding-right: max(14px, env(safe-area-inset-right, 0px));

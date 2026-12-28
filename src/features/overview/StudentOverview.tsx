@@ -6,6 +6,10 @@ import { useCourses } from "../courses/CourseProvider";
 import { CourseCover, CourseCardInfo } from "../courses/CourseCard";
 import { animateHeadlineParticles } from "./headlineParticles";
 import "../../styles/student-overview.css";
+import "../../styles/dashboard.css";
+import { ArrowIcon } from "./OverviewWidgets";
+import { relativeDay, upcomingEvents, weeklyActivity, windowAround } from "./overviewData";
+import { useOverviewFeed } from "./useOverviewFeed";
 
 type StudentData = Pick<ReturnType<typeof useCourses>, "courses" | "enrolledCourseIds" | "progress" | "loading" | "loadError" | "reload" | "progressLoading" | "progressError" | "retryProgress">;
 
@@ -54,8 +58,10 @@ function getNextStoryIndex() {
   }
 }
 
-function ArrowIcon() {
-  return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" /></svg>;
+function CourseShare({ lessons, done }: { lessons: { id: string }[]; done: (lessonId: string) => boolean }) {
+  const completed = lessons.filter((lesson) => done(lesson.id)).length;
+  const percent = lessons.length ? Math.round(completed / lessons.length * 100) : 0;
+  return <div className="overviewCourseProgress"><span>Пройдено {completed} из {lessons.length}<b>{percent}%</b></span><div className="overviewBar" aria-hidden="true"><span style={{ width: `${percent}%` }} /></div></div>;
 }
 
 function HeadlineWords({ text }: { text: string }) {
@@ -91,6 +97,13 @@ export function StudentOverviewContent({ data, displayName, userId, go }: {
   const resumePath = focusCourse ? `${path(focusCourse.id)}${nextLesson ? `&lesson=${encodeURIComponent(nextLesson.id)}` : ""}` : "/courses";
   const actionLabel = !progressKnown || !nextLesson ? "Открыть курс" : latest ? "Продолжить урок" : "Начать обучение";
   const story = studentStories[activeStory];
+  const now = new Date();
+  const { events, retry } = useOverviewFeed(false);
+  const nextEvent = upcomingEvents(events.items, now, data.enrolledCourseIds)[0];
+  const week = weeklyActivity(ownProgress, now);
+  const isDone = (courseId: string, lessonId: string) => ownProgress.some((entry) => entry.courseId === courseId && entry.lessonId === lessonId && entry.status === "completed");
+  const doneCount = focusCourse ? lessons.filter((lesson) => isDone(focusCourse.id, lesson.id)).length : 0;
+  const donePercent = lessons.length ? Math.round(doneCount / lessons.length * 100) : 0;
 
   useEffect(() => {
     try {
@@ -167,9 +180,29 @@ export function StudentOverviewContent({ data, displayName, userId, go }: {
         <div className="studentPhotoCaption"><span>{story.label}</span><strong>{story.title}</strong><small>{story.note}</small></div>
       </div>
     </section>
+    {!data.loading && !data.loadError && focusCourse && <div className="dashStudentRow">
+      <section className="overviewPanel dashCourseProgress" aria-label="Прогресс по курсу">
+        <div className="dashRing" role="img" aria-label={progressKnown ? `Пройдено ${donePercent}%` : "Прогресс уточняется"}>
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" />{progressKnown && donePercent > 0 && <circle className="dashRingValue" cx="60" cy="60" r="50" pathLength={100} strokeDasharray={`${donePercent} 100`} transform="rotate(-90 60 60)" />}</svg>
+          <strong>{progressKnown ? `${donePercent}%` : "—"}</strong>
+        </div>
+        <div className="dashCourseSteps"><h2>{focusCourse.title}</h2><p>{progressKnown ? `Пройдено ${doneCount} из ${lessons.length}` : "Прогресс уточняется"}</p>
+          <ol>{windowAround(lessons, nextLesson ? lessons.indexOf(nextLesson) : 0, 5).map((lesson) => { const done = isDone(focusCourse.id, lesson.id); return <li key={lesson.id} data-state={done ? "done" : lesson.id === nextLesson?.id ? "next" : undefined}><i aria-hidden="true">{done && <svg viewBox="0 0 20 20"><path d="m5 10.5 3.2 3.2L15 7" /></svg>}</i><span>{lesson.title}</span></li>; })}</ol></div>
+      </section>
+      <section className="overviewPanel dashWeek" aria-label="Ваша неделя">
+        <h2>Ваша неделя</h2>
+        <p><strong>{progressKnown ? week.total : "—"}</strong> {["урок", "урока", "уроков"][{ one: 0, few: 1 }[new Intl.PluralRules("ru-RU").select(week.total) as "one" | "few"] ?? 2]} за 7 дней</p>
+        <ol>{week.days.map((day) => <li key={day.date.toISOString()} data-done={day.count > 0 || undefined} data-today={day.today || undefined}><i>{day.count || ""}</i><span>{new Intl.DateTimeFormat("ru-RU", { weekday: "short" }).format(day.date)}</span></li>)}</ol>
+      </section>
+      <section className="dashNext" aria-label="Ближайшее занятие">
+        <h2>Ближайшее занятие</h2>
+        {nextEvent ? <><p className="dashNextTime"><strong>{new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(new Date(nextEvent.start_at))}</strong><span>{relativeDay(new Date(nextEvent.start_at), now)}</span></p><p className="dashNextTitle">{nextEvent.title}</p></> : <p className="dashNextTitle">{events.state === "loading" ? "Проверяем календарь…" : events.state === "failed" ? "Не удалось загрузить календарь." : "Пока ничего не запланировано."}</p>}
+        {events.state === "failed" ? <button className="overviewTextButton" onClick={retry}>Повторить</button> : <Link className="overviewTextButton" to="/calendar">Открыть календарь <ArrowIcon /></Link>}
+      </section>
+    </div>}
     {data.loadError && !data.loading ? <PageState title="Не удалось загрузить курсы" description={data.loadError} action={<button className="overviewPrimary" onClick={data.reload}>Попробовать снова</button>} /> : <section className="studentCourses" aria-label="Ваши курсы">
       <header className="overviewSectionHeading"><div><h2>Ваши курсы</h2><p>В своём ритме, шаг за шагом.</p></div><button className="overviewTextButton" onClick={() => go("courses")}>Все курсы <ArrowIcon /></button></header>
-      {data.loading ? <PageState loading title="Загружаем курсы" /> : courses.length ? <ul className="courseGrid overviewCourseList">{courses.slice(0, 3).map((course) => <li key={course.id}><Link className="courseCard overviewCourseLink" to={path(course.id)}><CourseCover course={course} /><CourseCardInfo course={course} showStatus={false} stats={<span>{course.language}{course.level ? ` · ${course.level}` : ""}</span>} action={<span className="openCourseBtn">Открыть курс</span>} /></Link></li>)}</ul> : <div className="studentEmpty"><h3>Скоро здесь начнётся ваша история</h3><p>Когда наставник назначит курс, он появится здесь.</p></div>}
+      {data.loading ? <PageState loading title="Загружаем курсы" /> : courses.length ? <ul className="courseGrid overviewCourseList">{courses.slice(0, 3).map((course) => <li key={course.id}><Link className="courseCard overviewCourseLink" to={path(course.id)}><CourseCover course={course} /><CourseCardInfo course={course} showStatus={false} stats={<span>{course.language}{course.level ? ` · ${course.level}` : ""}</span>} progress={progressKnown ? <CourseShare lessons={course.modules.flatMap((module) => module.lessons)} done={(lessonId) => isDone(course.id, lessonId)} /> : undefined} action={<span className="openCourseBtn">Открыть курс</span>} /></Link></li>)}</ul> : <div className="studentEmpty"><h3>Скоро здесь начнётся ваша история</h3><p>Когда наставник назначит курс, он появится здесь.</p></div>}
       {data.progressError && <div className="overviewNotice" role="status"><span>Не удалось восстановить место в уроке. Курсы по-прежнему доступны.</span><button onClick={() => { void data.retryProgress(); }}>Повторить</button></div>}
     </section>}
   </main>;

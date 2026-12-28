@@ -179,11 +179,7 @@ export function SelectionTranslator({ scopeSelector = ".coursePlayer", onAddToVo
     window.speechSynthesis.speak(utterance);
   };
   const addToVocabulary = async () => {
-    if (popup.status !== "success") return;
-    if (!onAddToVocabulary) {
-      setVocabularyNote("Личный словарь появится в следующем обновлении");
-      return;
-    }
+    if (popup.status !== "success" || !onAddToVocabulary) return;
     try {
       await onAddToVocabulary({ source: popup.text, translation: popup.translation });
       setVocabularyNote("Добавлено в словарь");
@@ -203,7 +199,7 @@ export function SelectionTranslator({ scopeSelector = ".coursePlayer", onAddToVo
       {popup.status === "limit" && "Для перевода выделите текст до 100 символов"}
       {popup.status === "success" && popup.translation}
     </div>
-    {popup.status !== "limit" && <button type="button" className="selectionVocabularyButton" disabled={popup.status !== "success"} onClick={() => void addToVocabulary()}>☆ Добавить в словарь</button>}
+    {onAddToVocabulary && popup.status !== "limit" && <button type="button" className="selectionVocabularyButton" disabled={popup.status !== "success"} onClick={() => void addToVocabulary()}>☆ Добавить в словарь</button>}
     {vocabularyNote && <small className="selectionVocabularyNote" aria-live="polite">{vocabularyNote}</small>}
   </div>;
 }

@@ -183,7 +183,10 @@ export function CourseAssignmentBlock({
   const [loading, setLoading] = useState(Boolean(courseId && lessonId));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const focusAfterToggleRef = useRef(false);
   const reportedSubmittedRef = useRef<boolean | null>(null);
   const learnerId = user?.id || "guest";
   const ownSubmission = submissions.find((item) => item.userId === learnerId);
@@ -218,7 +221,8 @@ export function CourseAssignmentBlock({
           if (active) {
             setSubmissions(nextSubmissions);
             setReplies(nextReplies);
-            setBody(nextSubmissions.find((item) => item.userId === user.id)?.body || "");
+            setBody("");
+            setEditing(false);
             setReplyDrafts({});
             setLoading(false);
           }
@@ -248,7 +252,8 @@ export function CourseAssignmentBlock({
       if (active) {
         setSubmissions(nextSubmissions);
         setReplies(nextReplies);
-        setBody(nextSubmissions.find((item) => item.userId === learnerId)?.body || "");
+        setBody("");
+        setEditing(false);
         setReplyDrafts({});
         setAttachmentUrls(Object.fromEntries(nextSubmissions.filter((item) => item.attachmentPath?.startsWith("data:")).map((item) => [item.id, item.attachmentPath || ""])));
         setLoading(false);
@@ -272,6 +277,33 @@ export function CourseAssignmentBlock({
     element.style.height = `${Math.min(element.scrollHeight, 180)}px`;
   };
 
+  const composerOpen = !ownSubmission || editing;
+
+  // Move the focus only after the student's own action, never on page load.
+  useEffect(() => {
+    if (!focusAfterToggleRef.current) return;
+    focusAfterToggleRef.current = false;
+    if (composerOpen) {
+      resizeComposer();
+      textareaRef.current?.focus();
+    } else editButtonRef.current?.focus();
+  }, [composerOpen]);
+
+  const startEditing = () => {
+    focusAfterToggleRef.current = true;
+    setError("");
+    setBody(ownSubmission?.body || "");
+    setEditing(true);
+  };
+
+  const closeEditor = () => {
+    focusAfterToggleRef.current = true;
+    setError("");
+    setBody("");
+    setPendingFile(null);
+    setEditing(false);
+  };
+
   const chooseFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.currentTarget.value = "";
@@ -285,7 +317,12 @@ export function CourseAssignmentBlock({
   };
 
   const submitAssignment = async () => {
-    if ((!body.trim() && !pendingFile && !ownSubmission?.attachmentPath) || !courseId || !lessonId) return;
+    if (saving || !courseId || !lessonId) return;
+    if (!body.trim() && !pendingFile && !ownSubmission?.attachmentPath) {
+      setError(labels.emptyAnswer);
+      textareaRef.current?.focus();
+      return;
+    }
     setSaving(true);
     setError("");
     const now = new Date().toISOString();
@@ -362,7 +399,7 @@ export function CourseAssignmentBlock({
         setSubmissions((current) => [next, ...current.filter((item) => item.id !== next.id)]);
         if (next.attachmentPath?.startsWith("data:")) setAttachmentUrls((current) => ({ ...current, [next.id]: next.attachmentPath || "" }));
       }
-      setPendingFile(null);
+      closeEditor();
       onSubmitted?.(true);
       notifyAssignmentChange();
     } catch (submitError) {
@@ -466,16 +503,19 @@ export function CourseAssignmentBlock({
             <div className="assignmentMessage studentMessage"><div className="assignmentMessageMeta"><b>{labels.you}</b></div>{ownSubmission.body && <p>{ownSubmission.body}</p>}{ownSubmission.attachmentName && <a className="assignmentAttachment" href={attachmentUrls[ownSubmission.id] || undefined} target="_blank" rel="noreferrer"><AttachmentIcon /><span><b>{ownSubmission.attachmentName}</b><small>{formatSize(ownSubmission.attachmentSize)}</small></span></a>}<time className="assignmentMessageTime">{formatMessageTime(ownSubmission.updatedAt, labels.htmlLang)}</time></div>
             {replies.find((item) => item.submissionId === ownSubmission.id) && (() => { const reply = replies.find((item) => item.submissionId === ownSubmission.id)!; return <>{!isSameMessageDay(ownSubmission.updatedAt, reply.updatedAt) && <time className="assignmentConversationDate">{formatMessageDate(reply.updatedAt, labels.htmlLang)}</time>}<div className="assignmentMessage teacherMessage"><div className="assignmentMessageMeta"><b>{reply.staffName}</b></div><p>{reply.body}</p><time className="assignmentMessageTime">{formatMessageTime(reply.updatedAt, labels.htmlLang)}</time></div></>; })()}
           </div>}
-          <div className="assignmentComposer">
+          {composerOpen ? <div className="assignmentComposer">
             {pendingFile && <div className="assignmentPendingFile"><AttachmentIcon /><span><b>{pendingFile.name}</b><small>{formatSize(pendingFile.size)}</small></span><button type="button" onClick={() => setPendingFile(null)} aria-label={labels.removeFile}>×</button></div>}
-            <textarea ref={textareaRef} rows={1} aria-label={labels.answer} placeholder={labels.writeAnswer} value={body} onInput={resizeComposer} onChange={(event) => setBody(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submitAssignment(); } }} />
+            <textarea ref={textareaRef} rows={1} aria-label={labels.answer} placeholder={labels.writeAnswer} value={body} onInput={resizeComposer} onChange={(event) => { setBody(event.target.value); setError(""); }} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submitAssignment(); } }} />
             <div className="assignmentComposerActions">
               <label title={labels.attachFile}><AttachmentIcon /><input type="file" accept={assignmentAccept} onChange={chooseFile} /></label>
               <small>{labels.keyboardHint}</small>
-              <button type="button" disabled={saving || (!body.trim() && !pendingFile && !ownSubmission?.attachmentPath)} onClick={() => void submitAssignment()} aria-label={labels.sendAssignment}><SendIcon /></button>
+              {ownSubmission && <button type="button" className="assignmentTextButton" disabled={saving} onClick={closeEditor}>{labels.cancelEdit}</button>}
+              <button type="button" disabled={saving} onClick={() => void submitAssignment()} aria-label={labels.sendAssignment}><SendIcon /></button>
             </div>
-          </div>
-          {ownSubmission && <p className="assignmentSavedNote">{labels.savedSubmission}</p>}
+          </div> : <div className="assignmentSavedRow">
+            <p className="assignmentSavedNote">{labels.savedSubmission}</p>
+            <button ref={editButtonRef} type="button" className="assignmentTextButton" onClick={startEditing}>{labels.editAnswer}</button>
+          </div>}
         </div>
       )}
       {error && <p className="assignmentError" role="alert">{error}</p>}
