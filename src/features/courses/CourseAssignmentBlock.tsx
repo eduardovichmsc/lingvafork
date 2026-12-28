@@ -4,6 +4,7 @@ import { supabase } from "../../lib/supabase";
 import { LearningBlockHeader } from "./LearningBlockHeader";
 import type { LessonBlock } from "./types";
 import { getCourseTaskLocale } from "./courseTaskLocale";
+import { pluralWord } from "../../lib/plural";
 
 type AssignmentSubmission = {
   id: string;
@@ -476,7 +477,7 @@ export function CourseAssignmentBlock({
       <p className="assignmentPrompt">{block.content || labels.assignmentPrompt}</p>
       {loading ? <div className="assignmentLoading">Загружаем ответы…</div> : canEditCourses ? (
         <div className="assignmentReviewList">
-          <div className="assignmentReviewSummary"><b>{submissions.length}</b><span>{submissions.length === 1 ? "отправленная работа" : "отправленных работ"}</span></div>
+          <div className="assignmentReviewSummary"><b>{submissions.length}</b><span>{pluralWord(submissions.length, "отправленная работа", "отправленные работы", "отправленных работ")}</span></div>
           {!submissions.length && <div className="assignmentEmpty">Ученики ещё не отправляли это задание.</div>}
           {submissions.map((submission) => {
             const reply = replies.find((item) => item.submissionId === submission.id);

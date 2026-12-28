@@ -22,7 +22,7 @@ export default function GuestLandingPage() {
         <div className="guestHeroShade" aria-hidden="true" />
         <div className="guestHeroContent guestContainer">
           <div className="guestEyebrow"><span className="guestLiveDot" /> ЯЗЫК НАЧИНАЕТСЯ С РАЗГОВОРА</div>
-          <h1 id="guest-hero-title">Первый урок —<br /><em>уже ваш.</em></h1>
+          <h1 id="guest-hero-title">Первый урок —<br /><em>уже ваш.</em></h1>
           <p>Попробуйте LingvaEdu в деле: откройте первый урок любого опубликованного курса и учитесь без регистрации.</p>
           <div className="guestHeroActions"><a className="guestButton guestButtonPrimary" href="#trial-courses"><GuestChevron />Выбрать пробный урок</a><a className="guestButton guestButtonGhost" href="#how-it-works"><GuestChevron />Как это работает</a></div>
           <span className="guestHeroNote">Без аккаунта · Реальный урок из курса</span>

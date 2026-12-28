@@ -4,6 +4,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { supabase } from "../../lib/supabase";
 import { useCourses } from "./CourseProvider";
 import { PageState } from "../../components/PageState";
+import { counted, pluralWord } from "../../lib/plural";
 
 type ReviewSubmission = {
   id: string;
@@ -343,7 +344,7 @@ export function AssignmentReviewPage() {
         <div className="assignmentArchiveStats">
           <span><b>{submissions.length}</b><small>всего работ</small></span>
           <span><b>{Math.max(0, submissions.length - answered)}</b><small>ждут ответа</small></span>
-          <span><b>{folders.length}</b><small>курсов</small></span>
+          <span><b>{folders.length}</b><small>{pluralWord(folders.length, "курс", "курса", "курсов")}</small></span>
         </div>
       </div>
 
@@ -373,7 +374,7 @@ export function AssignmentReviewPage() {
                 <details className="assignmentCourseFolder" open key={folder.id}>
                   <summary>
                     <span className="assignmentFolderIcon"><FolderIcon/></span>
-                    <span><b>{folder.title}</b><small>{folder.items.length} {folder.items.length === 1 ? "работа" : "работ"}</small></span>
+                    <span><b>{folder.title}</b><small>{counted(folder.items.length, "работа", "работы", "работ")}</small></span>
                     <i><ChevronDownIcon /></i>
                   </summary>
                   <div className="assignmentFolderContent">

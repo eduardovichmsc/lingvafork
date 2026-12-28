@@ -10,6 +10,7 @@ import "../../styles/dashboard.css";
 import { ArrowIcon } from "./OverviewWidgets";
 import { relativeDay, upcomingEvents, weeklyActivity, windowAround } from "./overviewData";
 import { useOverviewFeed } from "./useOverviewFeed";
+import { pluralWord } from "../../lib/plural";
 
 type StudentData = Pick<ReturnType<typeof useCourses>, "courses" | "enrolledCourseIds" | "progress" | "loading" | "loadError" | "reload" | "progressLoading" | "progressError" | "retryProgress">;
 
@@ -191,7 +192,7 @@ export function StudentOverviewContent({ data, displayName, userId, go }: {
       </section>
       <section className="overviewPanel dashWeek" aria-label="Ваша неделя">
         <h2>Ваша неделя</h2>
-        <p><strong>{progressKnown ? week.total : "—"}</strong> {["урок", "урока", "уроков"][{ one: 0, few: 1 }[new Intl.PluralRules("ru-RU").select(week.total) as "one" | "few"] ?? 2]} за 7 дней</p>
+        <p><strong>{progressKnown ? week.total : "—"}</strong> {pluralWord(week.total, "урок", "урока", "уроков")} за 7 дней</p>
         <ol>{week.days.map((day) => <li key={day.date.toISOString()} data-done={day.count > 0 || undefined} data-today={day.today || undefined}><i>{day.count || ""}</i><span>{new Intl.DateTimeFormat("ru-RU", { weekday: "short" }).format(day.date)}</span></li>)}</ol>
       </section>
       <section className="dashNext" aria-label="Ближайшее занятие">

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CourseCover } from "../courses/CourseCard";
 import { loadGuestCourses, type GuestCourse, type StudentCategory } from "./guestTrialData";
 import { GuestChevron } from "./GuestUi";
+import { pluralWord } from "../../lib/plural";
 
 const priceLabel = (price: number) => `${price.toLocaleString("ru-RU")} ₸`;
 
@@ -40,7 +41,7 @@ export function GuestCatalog({ title = "Выберите первый урок."
 
   return <section className="guestCatalog" id="trial-courses" aria-labelledby="guest-catalog-title">
     <div className="guestContainer">
-      <div className="guestCatalogHead"><div><span className="guestKicker">ОТКРЫТЫЙ ДОСТУП</span><h2 id="guest-catalog-title">{title}</h2><p>{intro}</p></div><span className="guestCatalogCount">{status === "ready" ? String(courses.length).padStart(2, "0") : "—"}<small>курсов</small></span></div>
+      <div className="guestCatalogHead"><div><span className="guestKicker">ОТКРЫТЫЙ ДОСТУП</span><h2 id="guest-catalog-title">{title}</h2><p>{intro}</p></div><span className="guestCatalogCount">{status === "ready" ? String(courses.length).padStart(2, "0") : "—"}<small>{pluralWord(status === "ready" ? courses.length : 0, "курс", "курса", "курсов")}</small></span></div>
       {status === "loading" && <div className="guestCatalogMessage" role="status">Загружаем доступные уроки…</div>}
       {status === "error" && <div className="guestCatalogMessage" role="alert"><p>{error}</p><button type="button" className="guestButton guestButtonPrimary" onClick={() => { setStatus("loading"); setRetry((value) => value + 1); }}><GuestChevron />Попробовать ещё раз</button></div>}
       {status === "ready" && courses.length === 0 && <div className="guestCatalogMessage"><h3>{category === "free" ? "Пробных уроков пока нет" : "Курсов в этой категории пока нет"}</h3><p>{category === "free" ? "Здесь появится первый урок каждого опубликованного курса." : "Здесь появятся опубликованные курсы, которым назначены эта категория и цена."}</p></div>}

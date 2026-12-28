@@ -3,6 +3,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
 import { supabase } from "../../lib/supabase";
+import { counted } from "../../lib/plural";
 
 type SavedRoom = { id: string; title: string; createdAt: string; scheduledAt?: string; groupId?: string; groupName?: string };
 type RoomGroup = { id: string; name: string; memberIds: string[] };
@@ -95,8 +96,8 @@ function MeetingGroupPicker({ groups, value, loading, onChange }: { groups: Room
   const selected = groups.find((group) => group.id === value);
   const disabled = loading || !groups.length;
   return <div className={`meetingGroupPicker${open ? " open" : ""}`}>
-    <button type="button" className="meetingGroupTrigger" disabled={disabled} aria-expanded={open} onClick={() => setOpen((current) => !current)}><span>{loading ? "Загружаем группы…" : selected ? `${selected.name} · ${selected.memberIds.length} участников` : groups.length ? "Выберите группу" : "Нет доступных групп"}</span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button>
-    {open && <div className="meetingGroupMenu">{groups.map((group) => <button type="button" className={group.id === value ? "selected" : ""} key={group.id} onClick={() => { onChange(group.id); setOpen(false); }}><span><b>{group.name}</b><small>{group.memberIds.length} участников</small></span>{group.id === value && <i>✓</i>}</button>)}</div>}
+    <button type="button" className="meetingGroupTrigger" disabled={disabled} aria-expanded={open} onClick={() => setOpen((current) => !current)}><span>{loading ? "Загружаем группы…" : selected ? `${selected.name} · ${counted(selected.memberIds.length, "участник", "участника", "участников")}` : groups.length ? "Выберите группу" : "Нет доступных групп"}</span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button>
+    {open && <div className="meetingGroupMenu">{groups.map((group) => <button type="button" className={group.id === value ? "selected" : ""} key={group.id} onClick={() => { onChange(group.id); setOpen(false); }}><span><b>{group.name}</b><small>{counted(group.memberIds.length, "участник", "участника", "участников")}</small></span>{group.id === value && <i>✓</i>}</button>)}</div>}
   </div>;
 }
 
@@ -532,7 +533,7 @@ export function VideoRoomPage() {
       : tileRecords;
   const mobilePeer = tileRecords.find((item) => !item.isLocal);
   return <main className={`meetingPage ${layoutMode}`}>
-    <header><button className="mobileMeetingBack" onClick={leave} aria-label="Вернуться">‹</button><div className="meetingBrand">Lingva<span>Edu</span></div><div className="desktopMeetingIdentity"><h1>{roomTitle}</h1><span><i/> В эфире · {Math.max(participants.length, 1)} участников</span></div><div className="mobileMeetingIdentity"><b>{mobilePeer?.label || roomTitle}</b><span>{mobilePeer?.micOn === false ? "Микрофон выключен" : "В сети"}</span></div>{isHost && <button className="copyInvite" onClick={() => void copyText(roomUrl(roomId))}>🔗 Скопировать приглашение</button>}</header>
+    <header><button className="mobileMeetingBack" onClick={leave} aria-label="Вернуться">‹</button><div className="meetingBrand">Lingva<span>Edu</span></div><div className="desktopMeetingIdentity"><h1>{roomTitle}</h1><span><i/> В эфире · {counted(Math.max(participants.length, 1), "участник", "участника", "участников")}</span></div><div className="mobileMeetingIdentity"><b>{mobilePeer?.label || roomTitle}</b><span>{mobilePeer?.micOn === false ? "Микрофон выключен" : "В сети"}</span></div>{isHost && <button className="copyInvite" onClick={() => void copyText(roomUrl(roomId))}>🔗 Скопировать приглашение</button>}</header>
     {error && <div className="meetingNotice">{error}<button onClick={() => setError("")}>×</button></div>}
     <div className={`meetingBody ${chatOpen ? "withChat" : ""}`}><section className="videoStage"><VideoGrid count={orderedTiles.length} mode={layoutMode}>{orderedTiles.map((tile, index) => <MediaTile key={tile.id} stream={tile.stream} muted={tile.isLocal} mirrored={tile.isLocal && !tile.isScreen} label={tile.label} isScreen={tile.isScreen} cameraOn={tile.cameraOn} micOn={tile.micOn} handRaised={tile.handRaised} tileClassName={`${tile.isLocal ? "localTile" : "remoteTile"} ${layoutMode === "screen-share" ? index === 0 ? "shareMain" : "shareCompanion" : ""}`}/>)}</VideoGrid></section>
       {chatOpen && <aside className="meetingChat"><div className="chatHead"><div><b>Чат встречи</b><span>{messages.length} сообщений</span></div><button onClick={() => setChatOpen(false)}>×</button></div><div className="chatMessages">{messages.length ? messages.map((item) => <article className={item.from === peerId ? "own" : ""} key={item.id}><div><b>{item.from === peerId ? "Вы" : item.name}</b><time>{new Date(item.sentAt).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time></div><p>{item.text}</p></article>) : <div className="chatEmpty">Сообщений пока нет.<br/>Начните обсуждение занятия.</div>}<div ref={chatEndRef}/></div><div className="chatComposer"><textarea value={message} placeholder="Напишите сообщение…" onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }}/><button disabled={!message.trim()} onClick={() => void sendMessage()}>➤</button></div></aside>}

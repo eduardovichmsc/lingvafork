@@ -3241,6 +3241,21 @@ html[data-theme="dark"] .permissions .permissionSave.btn.ghost,html[data-theme="
 
 .calendarHead .todayBtn{font-size:14px;min-height:38px;padding-inline:14px}.calendarHead>div button{font-size:14px;min-height:34px;padding-inline:13px}@media(max-width:700px){.calendarHead>div button{font-size:14px}}
 
+/* Keep the send time on its own line so it never covers the message text. */
+.assignmentMessage>.assignmentMessageTime{position:static;display:block;margin-top:4px;text-align:right}
+
+/* Calendar events: time first, then up to two lines of the title; days grow with their events. */
+.calendarGrid:not(.weekView)>div{height:auto;min-height:95px}
+.calendarGrid .calEvent{white-space:normal}
+.calEvent time{display:block}
+.calEvent>span{display:-webkit-box;overflow:hidden;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+html[data-theme="dark"] :is(.calEvent,.agendaEventTime).violet{background:#30294d!important;color:#c6baff!important}
+html[data-theme="dark"] :is(.calEvent,.agendaEventTime).blue{background:#1b3050!important;color:#9cc6ff!important}
+html[data-theme="dark"] :is(.calEvent,.agendaEventTime).green{background:#18362e!important;color:#7fdab7!important}
+html[data-theme="dark"] :is(.calEvent,.agendaEventTime).orange{background:#3d2c1a!important;color:#ffc083!important}
+html[data-theme="dark"] :is(.calEvent,.agendaEventTime).pink{background:#3b2330!important;color:#f5a3c1!important}
+@media(max-width:700px){.calendarGrid:not(.weekView)>div{min-height:88px}.calEvent>span{display:none}}
+
 .lessonDescriptionToolbar{margin-top:12px;grid-template-columns:minmax(120px,1.2fr) minmax(88px,.7fr) minmax(115px,1fr) auto;padding:10px;background:color-mix(in srgb,var(--card) 82%,var(--bg))}.lessonDescriptionToolbar select{height:38px}.lessonDescriptionToolbar .textAlignPicker button{width:38px;height:38px}@media(max-width:720px){.lessonDescriptionToolbar{grid-template-columns:1fr 1fr}.lessonDescriptionToolbar .textAlignPicker{align-self:end}.lessonDescriptionToolbar .textAlignPicker button{flex:1}}
 
 .textFormatToolbar{grid-template-columns:minmax(0,1.25fr) minmax(90px,.72fr) minmax(120px,1fr) 132px;align-items:stretch}.textFormatToolbar>label,.textAlignControl{grid-template-rows:auto 42px;align-content:start}.textAlignControl{display:grid;gap:6px;min-width:0}.textAlignControl>span{color:#778197;font-size:13px;font-weight:700}.textAlignControl .textAlignPicker{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.textAlignControl .textAlignPicker button{width:100%;height:42px}.lessonDescriptionToolbar .textAlignControl{grid-template-rows:auto 38px}.lessonDescriptionToolbar .textAlignControl .textAlignPicker button{height:38px}@media(max-width:760px){.textFormatToolbar{grid-template-columns:1fr 1fr}.textAlignControl .textAlignPicker{justify-content:stretch}}

@@ -24,6 +24,7 @@ import {
   type LessonBlock,
   type LessonTab,
 } from "./types";
+import { counted } from "../../lib/plural";
 
 const textFontOptions = [
   { value: "onest", label: "Onest", family: '"Onest Variable", Onest, sans-serif' },
@@ -1619,7 +1620,7 @@ export function CourseEditorPage() {
                     <i title="Перетащите, чтобы изменить порядок">{li + 1}</i>
                     <span>
                       {l.title}
-                      <small>{l.blocks.length} блоков</small>
+                      <small>{counted(l.blocks.length, "блок", "блока", "блоков")}</small>
                     </span>
                   </button>
                   <button

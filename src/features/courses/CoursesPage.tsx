@@ -7,6 +7,7 @@ import type { Course, CourseStatus } from "./types";
 import { CourseCover, CourseCardInfo } from "./CourseCard";
 import { StudentCourseCard } from "./StudentCourseCard";
 import { courseLessons, getCourseProgress } from "./courseProgress";
+import { counted } from "../../lib/plural";
 
 const labels: Record<CourseStatus | "all", string> = { all: "Все курсы", published: "Опубликованные", draft: "Черновики", archived: "Архив" };
 
@@ -25,7 +26,7 @@ function StudentCourses({ courses, progress, loading }: { courses: Course[]; pro
       {active && <section className="continueLearningCard">
         <CourseCover course={active.course} />
         <div className="continueLearningContent"><small>ПРОДОЛЖИТЬ ОБУЧЕНИЕ</small><h2>{active.course.title}</h2><p>{active.course.language}{active.course.level ? ` · ${active.course.level}` : ""}</p>
-          <div className="studentProgressLabel"><b>{active.percent}% завершено</b><span>{active.completed} из {active.lessons.length} уроков</span></div><div className="studentProgressBar"><i style={{ width: `${active.percent}%` }} /></div>
+          <div className="studentProgressLabel"><b>{active.percent}% завершено</b><span>{active.completed} из {counted(active.lessons.length, "урока", "уроков", "уроков")}</span></div><div className="studentProgressBar"><i style={{ width: `${active.percent}%` }} /></div>
           {active.lastLesson && <p className="lastLesson">Последний урок: <b>{active.lastLesson.title}</b></p>}
           <button className="btn primary" onClick={() => open(active.course, active.lastLesson?.id)}>{active.last ? "Продолжить" : "Начать обучение"}<ActionChevron /></button>
         </div>
@@ -72,7 +73,7 @@ function AdminCourses() {
       return <article className="courseCard" key={course.id}>
         <button className="courseCoverButton" aria-label={`Открыть курс ${course.title}`} onClick={() => navigate(`/courses/learn?course=${course.id}`)}><CourseCover course={course} /></button>
         <CourseCardInfo course={course}
-          stats={<><span>▤ {courseLessons(course).length} уроков</span><span>♙ {course.students} учеников</span></>}
+          stats={<><span>▤ {counted(courseLessons(course).length, "урок", "урока", "уроков")}</span><span>♙ {counted(course.students, "ученик", "ученика", "учеников")}</span></>}
           action={<button className="openCourseBtn" onClick={() => navigate(`/courses/learn?course=${course.id}`)}>Открыть курс</button>}>
           <div className="courseExtras">
             <div className="courseMentorCard">

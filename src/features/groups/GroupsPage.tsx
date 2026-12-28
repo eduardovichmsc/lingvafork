@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../auth/AuthProvider";
+import { counted } from "../../lib/plural";
 
 type GroupUser = {
   id: string;
@@ -216,7 +217,7 @@ export function GroupsPage() {
           {loading ? <div className="groupsEmpty">Загружаем группы…</div> : filteredGroups.length ? filteredGroups.map((group) => (
             <button key={group.id} className={`groupListItem${group.id === selectedId ? " active" : ""}`} onClick={() => setSelectedId(group.id)}>
               <span className="groupListMark">{initials(group.name)}</span>
-              <span><b>{group.name}</b><small>{group.memberIds.length} участников · {group.courseIds.length} курсов</small></span>
+              <span><b>{group.name}</b><small>{counted(group.memberIds.length, "участник", "участника", "участников")} · {counted(group.courseIds.length, "курс", "курса", "курсов")}</small></span>
               <i>›</i>
             </button>
           )) : <div className="groupsEmpty"><b>{groups.length ? "Ничего не найдено" : "Групп пока нет"}</b><span>{groups.length ? "Попробуйте другой запрос." : "Создайте первую группу и добавьте учеников."}</span></div>}

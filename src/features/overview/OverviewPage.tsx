@@ -10,13 +10,11 @@ import { StudentOverview } from "./StudentOverview";
 import { ActivityChart, ArrowIcon, EventList, SectionHeading } from "./OverviewWidgets";
 import { upcomingEvents, waitingTime, weeklyActivity, type Submission } from "./overviewData";
 import { useOverviewFeed } from "./useOverviewFeed";
+import { counted, pluralWord } from "../../lib/plural";
 
 type DashboardStats = { studentCount: number; activeUsers30d: number; groupCount: number; enrollmentCount: number };
 type OrganizationResult = { token: string; stats: DashboardStats | null; failed: boolean };
 const number = new Intl.NumberFormat("ru-RU");
-const plural = new Intl.PluralRules("ru-RU");
-const counted = (value: number, one: string, few: string, many: string) =>
-  `${number.format(value)} ${plural.select(value) === "one" ? one : plural.select(value) === "few" ? few : many}`;
 
 function LoadingRows({ label }: { label: string }) {
   return <div className="overviewLoading" role="status" aria-label={label} aria-busy="true">
@@ -83,7 +81,7 @@ function StaffOverview({ go }: { go: (page: "courses") => void }) {
   const eventStarted = todayEvent ? new Date(todayEvent.start_at) <= now : false;
   const agenda = agendaLoading ? "Собираем дела на сегодня…" : !waiting && !todayEvent
     ? agendaKnown ? "Все работы проверены, занятий на сегодня больше нет. Хорошее время для нового урока." : "Не все дела на сегодня удалось загрузить. Курсы и ученики — ниже."
-    : <>{waiting > 0 && <>{plural.select(waiting) === "one" ? "Ждёт" : "Ждут"} проверки <b>{counted(waiting, "работа", "работы", "работ")}</b></>}
+    : <>{waiting > 0 && <>{pluralWord(waiting, "Ждёт", "Ждут", "Ждут")} проверки <b>{counted(waiting, "работа", "работы", "работ")}</b></>}
       {todayEvent && (eventStarted ? <>{waiting > 0 ? ", сейчас" : "Сейчас"} идёт «{todayEvent.title}»</>
         : <>{waiting > 0 ? ", а в " : "Сегодня в "}<b>{new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(new Date(todayEvent.start_at))}</b> начнётся «{todayEvent.title}»</>)}.</>;
 
@@ -113,7 +111,7 @@ function StaffOverview({ go }: { go: (page: "courses") => void }) {
         <section className="overviewPanel dashActivity" aria-label="Активность за неделю">
           <SectionHeading title="Активность за неделю" description="Завершённые уроки по дням" />
           {activityBusy ? <LoadingRows label="Загружаем активность" /> : activityUnavailable ? <div className="overviewEmpty"><p>Не удалось загрузить активность.</p><button className="overviewTextButton" onClick={retry}>Повторить</button></div> : <>
-            <p className="dashActivityTotal"><strong>{number.format(activity.total)}</strong><span>{counted(activity.total, "урок", "урока", "уроков").replace(/^\S+\s/, "")} за 7 дней{difference !== 0 && <small>{difference > 0 ? `на ${number.format(difference)} больше, чем неделей раньше` : `на ${number.format(-difference)} меньше, чем неделей раньше`}</small>}</span></p>
+            <p className="dashActivityTotal"><strong>{number.format(activity.total)}</strong><span>{pluralWord(activity.total, "урок", "урока", "уроков")} за 7 дней{difference !== 0 && <small>{difference > 0 ? `на ${number.format(difference)} больше, чем неделей раньше` : `на ${number.format(-difference)} меньше, чем неделей раньше`}</small>}</span></p>
             <ActivityChart days={activity.days} />
           </>}
         </section>

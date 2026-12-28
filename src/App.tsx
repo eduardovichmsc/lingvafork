@@ -12,6 +12,7 @@ import { useCourses } from "./features/courses/CourseProvider";
 import { OverviewPage } from "./features/overview/OverviewPage";
 import { StudentGuide } from "./features/overview/StudentGuide";
 import { supabase } from "./lib/supabase";
+import { counted } from "./lib/plural";
 
 const CoursesPage = lazy(() => import("./features/courses/CoursesPage").then((module) => ({ default: module.CoursesPage })));
 const CourseEditorPage = lazy(() => import("./features/courses/CourseEditorPage").then((module) => ({ default: module.CourseEditorPage })));
@@ -225,7 +226,7 @@ function Sidebar({
         <nav>
           {nav.map((group, gi) => {
             const items = group.items.filter(
-              (item) => (item.id !== "calls" || canEditCourses) && (isAdmin || (item.id === "groups" && canEditCourses) || !adminOnlyPages.includes(item.id)),
+              (item) => ((item.id !== "calls" && item.id !== "groups") || canEditCourses) && (isAdmin || !adminOnlyPages.includes(item.id)),
             );
             if (!items.length) return null;
             return (
@@ -261,7 +262,7 @@ function Sidebar({
             <span>{avatarUrl ? <img src={avatarUrl} alt={displayName}/> : initials}</span>
             <div>
               <b>{displayName}</b>
-              <small>{isAdmin ? "Администратор" : "Ученик"}</small>
+              <small>{isAdmin ? "Администратор" : canEditCourses ? "Сотрудник" : "Ученик"}</small>
             </div>
             <button onClick={signOut} title="Выйти">
               <NavIcon name="logout" />
@@ -536,9 +537,9 @@ function Header({ title, toggleNav }: { title: string; toggleNav: () => void }) 
     const pageResults = [
       { label: "Обзор", description: "Главная панель", path: "/", keywords: "главная статистика обзор" },
       { label: "Курсы", description: "Все учебные курсы", path: "/courses", keywords: "обучение уроки курсы" },
-      { label: "Группы", description: "Учебные группы", path: "/groups", keywords: "группы ученики" },
+      ...(canEditCourses ? [{ label: "Группы", description: "Учебные группы", path: "/groups", keywords: "группы ученики" }] : []),
       { label: "Календарь", description: "Встречи и события", path: "/calendar", keywords: "календарь события встречи" },
-      { label: "Видеокомнаты", description: "Комнаты для звонков", path: "/video-rooms", keywords: "видео звонки комнаты" },
+      ...(canEditCourses ? [{ label: "Видеокомнаты", description: "Комнаты для звонков", path: "/video-rooms", keywords: "видео звонки комнаты" }] : []),
       ...(isAdmin ? [
         { label: "Задания учеников", description: "Архив отправленных работ", path: "/assignments", keywords: "задания работы проверка ответы" },
         { label: "Пользователи", description: "Ученики и сотрудники", path: "/users", keywords: "пользователи ученики сотрудники" },
@@ -552,7 +553,7 @@ function Header({ title, toggleNav }: { title: string; toggleNav: () => void }) 
       .slice(0, 5)
       .map((course) => ({
         label: course.title,
-        description: `${course.language} · ${course.modules.reduce((total, module) => total + module.lessons.length, 0)} уроков`,
+        description: `${course.language} · ${counted(course.modules.reduce((total, module) => total + module.lessons.length, 0), "урок", "урока", "уроков")}`,
         path: canEditCourses ? `/courses/editor?course=${course.id}` : `/courses/learn?course=${course.id}`,
         type: "Курс",
       }));
@@ -705,6 +706,8 @@ function Shell({
   const title =
     page === "editor"
       ? "Редактор курса"
+      : page === "player"
+        ? "Урок"
       : page === "profile"
         ? "Мой профиль"
       : (() => {
@@ -912,14 +915,14 @@ function Calendar() {
               return <div key={calendarDayKey(date)} className={`${date.getMonth() !== cursor.getMonth() && view === "month" ? "other" : ""} ${calendarSameDay(date, today) ? "today" : ""} ${calendarSameDay(date, selected) ? "selected" : ""}`}
                 onClick={() => setSelected(date)} onDoubleClick={() => canEditCourses && openNew(date)}>
                 <span>{date.getDate()}</span>
-                {dayEvents.slice(0, 3).map((event) => <button key={event.id} className={`calEvent ${event.color}`} onClick={(click) => { click.stopPropagation(); setSelected(date); if (canEditCourses) setEditing(event); }}><time>{new Date(event.start_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time> {event.title}</button>)}
+                {dayEvents.slice(0, 3).map((event) => <button key={event.id} className={`calEvent ${event.color}`} title={event.title} onClick={(click) => { click.stopPropagation(); setSelected(date); if (canEditCourses) setEditing(event); }}><time>{new Date(event.start_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time> <span>{event.title}</span></button>)}
                 {dayEvents.length > 3 && <small className="moreEvents">Ещё {dayEvents.length - 3}</small>}
               </div>;
             })}
           </div>
         </section>
         <aside className="panel agenda">
-          <PanelHead title={selectedTitle} text={`${selectedEvents.length} ${selectedEvents.length === 1 ? "событие" : "событий"}`} />
+          <PanelHead title={selectedTitle} text={counted(selectedEvents.length, "событие", "события", "событий")} />
           <div className="agendaTimeline">
             {loading ? <p className="agendaEmpty">Загружаем события…</p> : selectedEvents.length ? selectedEvents.map((event) => {
               const start = new Date(event.start_at); const end = new Date(event.end_at);
